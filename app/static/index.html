@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>LLM Ops Gateway</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/dashboard.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="bar">
+      <a class="brand" href="/">LLM Ops<span> Gateway</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#overview">Overview</a>
+        <a href="#playground">Playground</a>
+        <a href="#activity">Activity</a>
+        <a href="/docs">API docs ↗</a>
+      </nav>
+      <span class="mode" id="mode">Connecting</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="overview" aria-labelledby="overview-title">
+      <div class="page-heading">
+        <div>
+          <h1 id="overview-title">Gateway overview</h1>
+          <p class="muted">Track model requests, provider usage and fallback behavior.</p>
+        </div>
+        <div class="refresh">
+          <label class="sr-only" for="period">Usage period</label>
+          <select id="period">
+            <option value="24">Last 24 hours</option>
+            <option value="168">Last 7 days</option>
+            <option value="720">Last 30 days</option>
+          </select>
+          <button type="button" class="secondary" id="refresh">Refresh</button>
+        </div>
+      </div>
+      <form id="connect" class="connect">
+        <label for="api-key">Gateway API key</label>
+        <div class="input-row">
+          <input id="api-key" type="password" required autocomplete="off" placeholder="llmg_…">
+          <button type="submit" class="secondary">Connect</button>
+        </div>
+        <p class="status" id="connection" role="status"></p>
+      </form>
+
+      <div class="metrics" aria-label="Usage totals">
+        <article><h2>Requests</h2><strong id="requests">—</strong><p id="success">Success rate</p></article>
+        <article><h2>Provider tokens</h2><strong id="tokens">—</strong><p id="cache-hits">Cache hits</p></article>
+        <article><h2>Estimated cost</h2><strong id="cost">—</strong><p id="pricing">USD</p></article>
+        <article><h2>Avg. latency</h2><strong id="latency">—</strong><p id="fallbacks">Fallbacks</p></article>
+      </div>
+    </section>
+
+    <section class="workspace" id="playground" aria-label="Request playground">
+      <article class="panel">
+        <div class="panel-heading"><h2>Playground</h2></div>
+        <form id="playground-form" class="panel-body">
+          <div class="form-grid">
+            <div>
+              <label for="model">Model route</label>
+              <select id="model" required></select>
+            </div>
+            <div id="simulation-field" hidden>
+              <label for="simulate">Simulate provider failure</label>
+              <select id="simulate">
+                <option value="">None</option>
+                <option value="timeout">Primary timeout</option>
+                <option value="rate_limit">Primary rate limit</option>
+                <option value="unavailable">Primary unavailable</option>
+                <option value="bad_request">Primary rejected request</option>
+                <option value="outage">Both providers unavailable</option>
+              </select>
+            </div>
+          </div>
+          <label for="message">Prompt</label>
+          <textarea id="message" maxlength="8000" rows="4" required>Explain in one sentence why model fallback is useful.</textarea>
+          <div class="options">
+            <label><input type="checkbox" id="fallback" checked> Allow fallback</label>
+            <label><input type="checkbox" id="cache" disabled> Cache response</label>
+          </div>
+          <p class="muted small" id="cache-help">Caching requires a private gateway key.</p>
+          <button id="send" type="submit" disabled>Run request</button>
+        </form>
+      </article>
+      <article class="panel" aria-labelledby="response-title">
+        <div class="panel-heading"><h2 id="response-title">Response</h2><span id="response-status" class="pill" role="status">Ready</span></div>
+        <div class="panel-body output">
+          <p id="result" class="muted">Run a request to see the response and routing trace.</p>
+          <div id="details" hidden>
+            <dl class="request-meta" id="metadata"></dl>
+            <h3>Provider attempts</h3>
+            <ol id="attempts"></ol>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel activity" id="activity" aria-labelledby="activity-title">
+      <div class="panel-heading"><h2 id="activity-title">Recent requests</h2></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Recent requests table">
+        <table>
+          <thead><tr><th scope="col">Time</th><th scope="col">Requested</th><th scope="col">Served</th><th scope="col">Status</th><th scope="col">Tokens</th><th scope="col">Cost</th><th scope="col">Latency</th></tr></thead>
+          <tbody id="rows"><tr><td colspan="7" class="empty">Connect a gateway key to load activity.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details class="panel keys" id="key-panel" hidden>
+      <summary>Manage gateway keys</summary>
+      <div class="panel-body">
+        <form id="admin-form">
+          <label for="admin-token">Admin token</label>
+          <div class="input-row">
+            <input id="admin-token" type="password" required autocomplete="off" placeholder="Admin token from your environment">
+            <button class="secondary" type="submit">Load keys</button>
+          </div>
+        </form>
+        <form id="key-form" hidden>
+          <label for="key-name">New key name</label>
+          <div class="input-row">
+            <input id="key-name" required maxlength="60" placeholder="e.g. Portfolio demo">
+            <button type="submit">Create key</button>
+          </div>
+        </form>
+        <div id="new-key-box" hidden>
+          <label for="new-key">Copy this key now. It is shown once.</label>
+          <div class="input-row">
+            <input id="new-key" readonly>
+            <button class="secondary" id="use-key" type="button">Use in playground</button>
+          </div>
+        </div>
+        <p class="status" id="key-status" role="status"></p>
+        <ul id="key-list"></ul>
+      </div>
+    </details>
+  </main>
+</body>
+</html>
